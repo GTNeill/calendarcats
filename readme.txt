@@ -4,7 +4,7 @@ Tags: calendar, events, ical, google calendar, community
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.0.4
+Stable tag: 3.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -120,6 +120,9 @@ Every class is prefixed `wpcc-`, and the palette runs through CSS custom propert
 
 == Upgrade Notice ==
 
+= 3.0.5 =
+New: on the CalendarCats settings screen, paste the address of any web page and the plugin finds calendar feeds on it, checks that they work, and adds them with one click. No settings changes.
+
 = 3.0.4 =
 Fixes "Remember my filter" not saving when the calendar is embedded in an iframe (for example on Squarespace). No settings changes.
 
@@ -148,6 +151,10 @@ Adds multi-day events, a Today view, an opt-in remembered category filter, an Ab
 Major rewrite: the plugin now renders the calendar itself instead of embedding an external app. Existing `[calendarcats]` shortcodes keep working, and your old iframe URL is preserved — add `mode="iframe"` to any shortcode you want to keep as an embed.
 
 == Changelog ==
+
+= 3.0.5 =
+* New: "Find calendars on a web page" on the Settings screen. Paste a page address (an organization's events page, say) and CalendarCats looks for .ics / webcal links, Google Calendar embeds, Squarespace events pages and events RSS feeds, checks that each one really works, and offers it with an Add button that puts the line in the right feed box (press Save Changes to keep it). Sites that block automated requests are reported as such, and private/local addresses are refused.
+* Accessibility: the remaining 11px text on the settings screens is now 12px.
 
 = 3.0.4 =
 * Fix: "Remember my filter" now works when the calendar is embedded in a cross-site iframe. Chrome and Edge silently reject the SameSite=Lax cookie in that context, so nothing was saved. In a frame the cookie is now SameSite=None; Secure; Partitioned, and the choice is also stored in localStorage as a fallback for browsers that block third-party cookies. Both are cleared when the box is unticked. The About popup's privacy note mentions local storage.

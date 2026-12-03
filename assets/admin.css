@@ -115,7 +115,7 @@
 .wpcc-cat-badge {
 	flex: none;
 	padding: 1px 8px;
-	font-size: 11px;
+	font-size: 12px;
 	color: #50575e;
 	background: #f0f0f1;
 	border-radius: 999px;
@@ -172,7 +172,7 @@
 .wpcc-field-grid .description {
 	display: block;
 	margin-top: 2px;
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 400;
 	font-style: normal;
 }
@@ -191,4 +191,93 @@
 	.wpcc-cat-badge {
 		order: 3;
 	}
+}
+
+/* ── Find calendars on a web page ─────────────────────────────────── */
+
+.wpcc-finder {
+	max-width: 780px;
+	margin: 12px 0 8px;
+	padding: 12px 16px 14px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-left: 4px solid #2271b1;
+}
+
+.wpcc-finder-title {
+	margin: 0 0 4px;
+	font-size: 14px;
+}
+
+.wpcc-finder-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.wpcc-finder-row input[type='text'] {
+	flex: 1 1 280px;
+	max-width: 100%;
+}
+
+.wpcc-finder-status {
+	margin: 10px 0 0;
+	font-size: 13px;
+	color: #1d2327;
+}
+
+.wpcc-finder-hint {
+	margin: 8px 0 0;
+	font-size: 13px;
+	color: #1d2327;
+}
+
+.wpcc-finder-list {
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wpcc-finder-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 10px 0;
+	border-top: 1px solid #dcdcde;
+}
+
+.wpcc-finder-info {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wpcc-finder-name {
+	font-weight: 600;
+	font-size: 13px;
+	color: #1d2327;
+}
+
+.wpcc-finder-kind {
+	margin-left: 6px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.wpcc-finder-note {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: #3c434a;
+}
+
+.wpcc-finder-url {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+	color: #50575e;
+	word-break: break-all;
+}
+
+.wpcc-finder-item .button {
+	flex: 0 0 auto;
 }

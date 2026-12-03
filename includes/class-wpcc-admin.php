@@ -28,6 +28,7 @@ class WPCC_Admin {
 		add_action( 'admin_post_wpcc_import_categories', array( __CLASS__, 'handle_import_categories' ) );
 		add_action( 'admin_post_wpcc_flush_cache', array( __CLASS__, 'handle_flush_cache' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'wp_ajax_wpcc_discover', array( __CLASS__, 'ajax_discover' ) );
 	}
 
 	/**
@@ -79,8 +80,48 @@ class WPCC_Admin {
 				/* translators: %s: category name */
 				'confirmRemove' => __( 'Remove "%s"? Its events will fall through to the catch-all category.', 'calendarcats' ),
 				'newCategory'   => __( 'New category', 'calendarcats' ),
+				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
+				'nonce'         => wp_create_nonce( 'wpcc_discover' ),
+				'finder'        => array(
+					'searching'  => __( 'Looking for calendars…', 'calendarcats' ),
+					'enterUrl'   => __( 'Enter the address of a web page first.', 'calendarcats' ),
+					'failed'     => __( 'The search could not be completed.', 'calendarcats' ),
+					'add'        => __( 'Add', 'calendarcats' ),
+					'addAnyway'  => __( 'Add anyway', 'calendarcats' ),
+					'added'      => __( 'Added', 'calendarcats' ),
+					'works'      => __( 'Works', 'calendarcats' ),
+					'check'      => __( 'Check', 'calendarcats' ),
+					'saveHint'   => __( 'Added to the list below. Press Save Changes to keep it.', 'calendarcats' ),
+					/* translators: %d: number of sources found */
+					'foundCount' => __( 'Found %d.', 'calendarcats' ),
+					'kinds'      => array(
+						'ics'         => __( 'Calendar feed', 'calendarcats' ),
+						'squarespace' => __( 'Squarespace events', 'calendarcats' ),
+						'rss'         => __( 'Events RSS', 'calendarcats' ),
+					),
+				),
 			)
 		);
+	}
+
+	/**
+	 * AJAX: look for calendar sources on a page the admin typed in.
+	 */
+	public static function ajax_discover() {
+		check_ajax_referer( 'wpcc_discover', 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You do not have permission to do that.', 'calendarcats' ) ), 403 );
+		}
+		if ( ! class_exists( 'WPCC_Discover' ) ) {
+			require_once WPCC_DIR . 'includes/class-wpcc-discover.php';
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
+		$input = isset( $_POST['url'] ) ? sanitize_text_field( wp_unslash( $_POST['url'] ) ) : '';
+		try {
+			wp_send_json_success( WPCC_Discover::discover( $input ) );
+		} catch ( Exception $e ) {
+			wp_send_json_error( array( 'message' => $e->getMessage() ), 200 );
+		}
 	}
 
 	/* ── General settings ────────────────────────────────────────────── */
@@ -191,6 +232,18 @@ class WPCC_Admin {
 				<?php $name = WPCC_Settings::OPTION; ?>
 
 				<h2><?php esc_html_e( 'Calendar feeds', 'calendarcats' ); ?></h2>
+
+				<div class="wpcc-finder" id="wpcc-finder">
+					<h3 class="wpcc-finder-title"><?php esc_html_e( 'Find calendars on a web page', 'calendarcats' ); ?></h3>
+					<p class="description"><?php esc_html_e( 'Paste the address of a page that might have a calendar, such as an organization\'s events page. CalendarCats looks for calendar links it can read, checks that they work, and lets you add them below. Not every page has one, and that is fine.', 'calendarcats' ); ?></p>
+					<div class="wpcc-finder-row">
+						<label for="wpcc-finder-url" class="screen-reader-text"><?php esc_html_e( 'Web page address', 'calendarcats' ); ?></label>
+						<input type="text" id="wpcc-finder-url" class="regular-text" placeholder="https://example.org/events" autocomplete="off" spellcheck="false" />
+						<button type="button" class="button" id="wpcc-finder-go"><?php esc_html_e( 'Find calendars', 'calendarcats' ); ?></button>
+					</div>
+					<div id="wpcc-finder-results" class="wpcc-finder-results" aria-live="polite"></div>
+				</div>
+
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><label for="wpcc_feeds"><?php esc_html_e( 'Feeds', 'calendarcats' ); ?></label></th>

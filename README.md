@@ -72,6 +72,8 @@ Examples:
 
 ## Sources
 
+**Finding sources.** On the settings screen, paste any page address into **Find calendars on a web page**. `WPCC_Discover` fetches the page (through `wp_safe_remote_get`, so private addresses are refused), looks for `.ics`/`webcal:` links, Google Calendar embeds and ids, Tribe Events `?ical=1`, Squarespace events collections and events RSS feeds, verifies each one, and offers an **Add** button that appends the line to the right box. Nothing is saved until you press Save Changes. Sites behind a bot challenge (e.g. Cloudflare) can't be read; paste a subscribe link from your own browser instead.
+
 Besides plain `.ics` feeds, **CalendarCats → Feeds** takes:
 
 - **Squarespace events** — `Events page URL | Display Name | About-page link`, one per line, for organisations that publish no `.ics`.

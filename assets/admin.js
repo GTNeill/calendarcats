@@ -211,3 +211,187 @@
 		init();
 	}
 }() );
+
+/**
+ * "Find calendars on a web page": asks the server to look at a page, then lets
+ * the admin add what it found to the right feed box. Adding only edits the
+ * textarea; nothing is saved until the admin presses Save Changes.
+ */
+( function () {
+	'use strict';
+
+	var cfg = window.wpccAdmin || {};
+	var t = cfg.finder || {};
+	var input;
+	var button;
+	var out;
+	var busy = false;
+
+	var BOX = {
+		ics: 'wpcc_feeds',
+		squarespace: 'wpcc_feeds_sqsp',
+		rss: 'wpcc_feeds_rss'
+	};
+
+	function el( tag, cls, text ) {
+		var node = document.createElement( tag );
+		if ( cls ) {
+			node.className = cls;
+		}
+		if ( text ) {
+			node.textContent = text;
+		}
+		return node;
+	}
+
+	/** The feed identity of a line: its first field, lowercased, without a trailing slash. */
+	function keyOf( line ) {
+		return line.split( '|' )[ 0 ].trim().replace( /\/$/, '' ).toLowerCase();
+	}
+
+	function isListed( src ) {
+		var box = document.getElementById( BOX[ src.kind ] );
+		if ( ! box ) {
+			return false;
+		}
+		var want = keyOf( src.line );
+		return box.value.split( /\r?\n/ ).some( function ( l ) {
+			return l.trim() !== '' && l.trim().charAt( 0 ) !== '#' && keyOf( l ) === want;
+		} );
+	}
+
+	function addToBox( src ) {
+		var box = document.getElementById( BOX[ src.kind ] );
+		if ( ! box ) {
+			return;
+		}
+		var cur = box.value.replace( /\s+$/, '' );
+		box.value = ( cur ? cur + '\n' : '' ) + src.line + '\n';
+		box.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+	}
+
+	function clear() {
+		while ( out.firstChild ) {
+			out.removeChild( out.firstChild );
+		}
+	}
+
+	function status( text ) {
+		clear();
+		out.appendChild( el( 'p', 'wpcc-finder-status', text ) );
+	}
+
+	function row( src, hintEl ) {
+		var li = el( 'li', 'wpcc-finder-item' );
+		var info = el( 'div', 'wpcc-finder-info' );
+		var head = el( 'div' );
+		head.appendChild( el( 'span', 'wpcc-finder-name', src.name ) );
+		head.appendChild( el( 'span', 'wpcc-finder-kind', ( t.kinds && t.kinds[ src.kind ] ) || src.kind ) );
+		info.appendChild( head );
+		info.appendChild( el( 'p', 'wpcc-finder-note', ( src.verified ? '\u2713 ' + ( t.works || 'Works' ) : '\u26A0 ' + ( t.check || 'Check' ) ) + ' \u2014 ' + src.note ) );
+		info.appendChild( el( 'code', 'wpcc-finder-url', src.value ) );
+		li.appendChild( info );
+
+		var btn = el( 'button', 'button' + ( src.verified ? ' button-primary' : '' ) );
+		btn.type = 'button';
+		var label = src.verified ? t.add || 'Add' : t.addAnyway || 'Add anyway';
+		function sync() {
+			if ( isListed( src ) ) {
+				btn.textContent = t.added || 'Added';
+				btn.disabled = true;
+			} else {
+				btn.textContent = label;
+				btn.disabled = false;
+			}
+			btn.setAttribute( 'aria-label', btn.textContent + ': ' + src.name + ' (' + src.value + ')' );
+		}
+		sync();
+		btn.addEventListener( 'click', function () {
+			addToBox( src );
+			sync();
+			hintEl.textContent = t.saveHint || '';
+		} );
+		li.appendChild( btn );
+		return li;
+	}
+
+	function render( data ) {
+		clear();
+		var found = data.found || [];
+		if ( data.message ) {
+			out.appendChild( el( 'p', 'wpcc-finder-status', data.message ) );
+		}
+		if ( ! found.length ) {
+			return;
+		}
+		var hint = el( 'p', 'wpcc-finder-hint' );
+		var list = el( 'ul', 'wpcc-finder-list' );
+		found.forEach( function ( src ) {
+			list.appendChild( row( src, hint ) );
+		} );
+		out.appendChild( list );
+		out.appendChild( hint );
+	}
+
+	function run() {
+		if ( busy ) {
+			return;
+		}
+		var url = input.value.trim();
+		if ( ! url ) {
+			status( t.enterUrl || '' );
+			input.focus();
+			return;
+		}
+		busy = true;
+		button.disabled = true;
+		status( t.searching || '' );
+
+		var body = new URLSearchParams();
+		body.append( 'action', 'wpcc_discover' );
+		body.append( 'nonce', cfg.nonce || '' );
+		body.append( 'url', url );
+
+		fetch( cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body } )
+			.then( function ( r ) {
+				return r.json();
+			} )
+			.then( function ( json ) {
+				if ( json && json.success ) {
+					render( json.data );
+				} else {
+					status( ( json && json.data && json.data.message ) || t.failed || '' );
+				}
+			} )
+			.catch( function () {
+				status( t.failed || '' );
+			} )
+			.then( function () {
+				busy = false;
+				button.disabled = false;
+			} );
+	}
+
+	function init() {
+		input = document.getElementById( 'wpcc-finder-url' );
+		button = document.getElementById( 'wpcc-finder-go' );
+		out = document.getElementById( 'wpcc-finder-results' );
+		if ( ! input || ! button || ! out ) {
+			return;
+		}
+		button.addEventListener( 'click', run );
+		// Enter must search, not submit the settings form this sits inside.
+		input.addEventListener( 'keydown', function ( e ) {
+			if ( 'Enter' === e.key ) {
+				e.preventDefault();
+				run();
+			}
+		} );
+	}
+
+	if ( 'loading' === document.readyState ) {
+		document.addEventListener( 'DOMContentLoaded', init );
+	} else {
+		init();
+	}
+}() );
