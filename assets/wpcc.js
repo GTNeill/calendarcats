@@ -502,12 +502,44 @@
 		return '<span class="wpcc-icon" aria-hidden="true" style="font-size:' + Math.max( 12, Math.round( size * 0.9 ) ) + 'px">' + escapeHtml( icon ) + '</span>';
 	}
 
-	/* ── Cookies ───────────────────────────────────────────────────────
-	 * Used only for the opt-in "Remember my filter" checkbox. First-party,
-	 * browser-local, never read by the server.
+	/* ── Cookie + localStorage storage ─────────────────────────────────
+	 * Used only for the opt-in "Remember my filter" checkbox. Browser-local,
+	 * never read by the server.
+	 *
+	 * Inside a cross-site iframe (e.g. the calendar embedded in a Squarespace
+	 * page) a plain SameSite=Lax cookie is rejected outright by Chrome / Edge,
+	 * and Safari / Firefox block third-party cookies altogether. So in a frame
+	 * the cookie is set SameSite=None; Secure; Partitioned, and every value is
+	 * also kept in localStorage. Reads try the cookie first, then localStorage.
 	 */
 	var REMEMBER_COOKIE = 'cc_remember_filter';
 	var FILTER_COOKIE = 'cc_category_filter';
+	var STORAGE_PREFIX = 'cc:';
+
+	function inFrame() {
+		try {
+			return window.self !== window.top;
+		} catch ( e ) {
+			return true;
+		}
+	}
+
+	function cookieAttrs( maxAge ) {
+		var https = 'https:' === window.location.protocol;
+		var base = 'Max-Age=' + maxAge + '; Path=/';
+		if ( https && inFrame() ) {
+			return base + '; SameSite=None; Secure; Partitioned';
+		}
+		return base + '; SameSite=Lax' + ( https ? '; Secure' : '' );
+	}
+
+	function getStorage() {
+		try {
+			return window.localStorage || null;
+		} catch ( e ) {
+			return null;
+		}
+	}
 
 	function getCookie( name ) {
 		var m = document.cookie.match( new RegExp( '(?:^|; )' + name + '=([^;]*)' ) );
@@ -521,14 +553,57 @@
 		}
 	}
 
-	function setCookie( name, value ) {
-		var secure = 'https:' === window.location.protocol ? '; Secure' : '';
-		document.cookie = name + '=' + encodeURIComponent( value ) +
-			'; Max-Age=' + ( 365 * 86400 ) + '; Path=/; SameSite=Lax' + secure;
+	/** Read a saved value: the cookie if present, else localStorage. */
+	function getStored( name ) {
+		var fromCookie = getCookie( name );
+		if ( null !== fromCookie ) {
+			return fromCookie;
+		}
+		try {
+			var store = getStorage();
+			var raw = store && store.getItem( STORAGE_PREFIX + name );
+			if ( ! raw ) {
+				return null;
+			}
+			var parsed = JSON.parse( raw );
+			if ( ! parsed || 'string' !== typeof parsed.v || 'number' !== typeof parsed.e ) {
+				return null;
+			}
+			if ( parsed.e < Date.now() ) {
+				store.removeItem( STORAGE_PREFIX + name );
+				return null;
+			}
+			return parsed.v;
+		} catch ( e ) {
+			return null;
+		}
 	}
 
-	function deleteCookie( name ) {
-		document.cookie = name + '=; Max-Age=0; Path=/; SameSite=Lax';
+	/** Save a value to a cookie and to localStorage, for a year. */
+	function setStored( name, value ) {
+		var seconds = 365 * 86400;
+		document.cookie = name + '=' + encodeURIComponent( value ) + '; ' + cookieAttrs( seconds );
+		try {
+			var store = getStorage();
+			if ( store ) {
+				store.setItem( STORAGE_PREFIX + name, JSON.stringify( { v: value, e: Date.now() + seconds * 1000 } ) );
+			}
+		} catch ( e ) {
+			// Storage full or blocked: the cookie (if it worked) still has it.
+		}
+	}
+
+	/** Remove a value from both the cookie and localStorage. */
+	function deleteStored( name ) {
+		document.cookie = name + '=; ' + cookieAttrs( 0 );
+		try {
+			var store = getStorage();
+			if ( store ) {
+				store.removeItem( STORAGE_PREFIX + name );
+			}
+		} catch ( e ) {
+			// Ignore.
+		}
 	}
 
 	function el( tag, className, html ) {
@@ -588,9 +663,9 @@
 
 		// Opt-in: the filter is only read from / written to a cookie once the
 		// visitor has ticked "Remember my filter".
-		if ( config.showRemember && '1' === getCookie( REMEMBER_COOKIE ) ) {
+		if ( config.showRemember && '1' === getStored( REMEMBER_COOKIE ) ) {
 			state.remember = true;
-			var saved = getCookie( FILTER_COOKIE );
+			var saved = getStored( FILTER_COOKIE );
 			if ( saved ) {
 				state.selected = saved.split( ',' ).filter( Boolean );
 			}
@@ -605,20 +680,20 @@
 
 		function writeFilterCookie() {
 			if ( ! state.selected.length ) {
-				deleteCookie( FILTER_COOKIE );
+				deleteStored( FILTER_COOKIE );
 			} else {
-				setCookie( FILTER_COOKIE, state.selected.join( ',' ) );
+				setStored( FILTER_COOKIE, state.selected.join( ',' ) );
 			}
 		}
 
 		function setRemember( on ) {
 			state.remember = on;
 			if ( on ) {
-				setCookie( REMEMBER_COOKIE, '1' );
+				setStored( REMEMBER_COOKIE, '1' );
 				writeFilterCookie();
 			} else {
-				deleteCookie( REMEMBER_COOKIE );
-				deleteCookie( FILTER_COOKIE );
+				deleteStored( REMEMBER_COOKIE );
+				deleteStored( FILTER_COOKIE );
 				// The current selection stays for this visit; it just isn't kept.
 			}
 		}

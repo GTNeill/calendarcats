@@ -264,7 +264,7 @@ class WPCC_Shortcode {
 			'aboutContactLink'     => __( 'Get in touch', 'calendarcats' ),
 			'aboutPrivacy'         => __( 'Privacy', 'calendarcats' ),
 			'aboutPrivacyBody'     => __( "This calendar doesn't track you and doesn't set any analytics cookies of its own.", 'calendarcats' ),
-			'aboutPrivacyRemember' => __( 'The only cookie it can set is optional: next to the category filter, a "Remember my filter" checkbox lets you save which categories you have selected so they are the default view next time you visit. It is off by default, and nothing is stored unless you tick it. The cookie holds only the names of the categories you picked, nothing that identifies you, and stays on your own device for up to a year. Unticking the box, or clearing your browser cookies, removes it.', 'calendarcats' ),
+			'aboutPrivacyRemember' => __( 'The only thing it can store is optional: next to the category filter, a "Remember my filter" checkbox lets you save which categories you have selected so they are the default view next time you visit. It is off by default, and nothing is stored unless you tick it. If you do, a cookie (and a matching entry in your browser local storage, for browsers that block cookies in embedded pages) holds only the names of the categories you picked, nothing that identifies you, and stays on your own device for up to a year. Unticking the box, or clearing your browser cookies and site data, removes it.', 'calendarcats' ),
 			'aboutLoading'         => __( 'Loading sources…', 'calendarcats' ),
 			'aboutNoSources'       => __( "The source list isn't available right now.", 'calendarcats' ),
 			'continued'            => __( 'continued', 'calendarcats' ),

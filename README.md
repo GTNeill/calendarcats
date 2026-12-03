@@ -18,7 +18,7 @@ No companion app to host. No API key. No third-party service in the request path
 - **Popups** on hover (or tap) with time, duration, location, linkified description, organiser, a link to the source event, and "Add to my calendar".
 - **Search** over titles, locations, descriptions and category labels in the current range.
 - **Filter pills** — first pick solos a category; selecting all reverts to "All".
-- **Remember my filter** — opt-in checkbox beside the pills; stores the selected categories in a first-party cookie (`cc_category_filter`, opt-in marker `cc_remember_filter`, 365 days). Off by default.
+- **Remember my filter** — opt-in checkbox beside the pills; stores the selected categories in a first-party cookie (`cc_category_filter`, opt-in marker `cc_remember_filter`, 365 days), mirrored in localStorage so it also works inside cross-site iframes. Off by default.
 - **About popup** — accessible modal listing every source with a "Visit site" link, plus an optional contact email.
 - **Light/dark themes** with an optional toggle.
 

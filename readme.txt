@@ -4,7 +4,7 @@ Tags: calendar, events, ical, google calendar, community
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.0.3
+Stable tag: 3.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -120,6 +120,9 @@ Every class is prefixed `wpcc-`, and the palette runs through CSS custom propert
 
 == Upgrade Notice ==
 
+= 3.0.4 =
+Fixes "Remember my filter" not saving when the calendar is embedded in an iframe (for example on Squarespace). No settings changes.
+
 = 3.0.3 =
 Accessibility: no text in the calendar is smaller than 12px any more (fixes WAVE "very small text" alerts). Day/date labels, duration badges and calendar chips are slightly larger.
 
@@ -145,6 +148,9 @@ Adds multi-day events, a Today view, an opt-in remembered category filter, an Ab
 Major rewrite: the plugin now renders the calendar itself instead of embedding an external app. Existing `[calendarcats]` shortcodes keep working, and your old iframe URL is preserved — add `mode="iframe"` to any shortcode you want to keep as an embed.
 
 == Changelog ==
+
+= 3.0.4 =
+* Fix: "Remember my filter" now works when the calendar is embedded in a cross-site iframe. Chrome and Edge silently reject the SameSite=Lax cookie in that context, so nothing was saved. In a frame the cookie is now SameSite=None; Secure; Partitioned, and the choice is also stored in localStorage as a fallback for browsers that block third-party cookies. Both are cleared when the box is unticked. The About popup's privacy note mentions local storage.
 
 = 3.0.3 =
 * Accessibility: raised every font size below 12px (0.75rem) to 12px — weekday/month labels on event rows, the Today badge, duration badges, calendar weekday headers, chip times and dots, popup category — and set a 12px floor on category icons. Fixes WAVE "very small text" alerts.
